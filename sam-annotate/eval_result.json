@@ -1,0 +1,1 @@
+{"images": 879, "iou_mean": 0.5182, "iou_median": 0.5924, "iou@0.5": 0.5563, "iou@0.75": 0.3697, "latency_ms_mean": 48.5, "latency_ms_p95": 50.9}
