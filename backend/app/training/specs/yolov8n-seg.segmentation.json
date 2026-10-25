@@ -1,0 +1,5 @@
+{
+  "model_name": "yolov8n-seg",
+  "task_type": "segmentation",
+  "profile": "segmentation-demo"
+}

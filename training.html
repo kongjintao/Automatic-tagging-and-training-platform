@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模型训练 | Model Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #14141a;
+      --bg-tertiary: #1e1e28;
+      --bg-card: #1a1a22;
+      --accent-orange: #ff6b35;
+      --accent-cyan: #00d9ff;
+      --accent-green: #00ff88;
+      --accent-purple: #b56af0;
+      --accent-yellow: #ffd700;
+      --accent-red: #ff3366;
+      --text-primary: #e8e8ec;
+      --text-secondary: #9090a0;
+      --text-muted: #606070;
+      --border-color: #2a2a3a;
+      --grid-color: #1a1a24;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* 顶部导航 */
+    .top-nav {
+      height: 60px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-tertiary);
+      padding: 6px;
+      border-radius: 10px;
+    }
+
+    .nav-link {
+      padding: 10px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-link.active {
+      background: var(--bg-secondary);
+      color: var(--accent-cyan);
+    }
+
+    /* 主布局 */
+    .main-container {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 24px;
+      padding: 32px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* 左侧训练配置区 */
+    .training-section {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 24px;
+      background: linear-gradient(90deg, var(--bg-tertiary), transparent);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title .icon {
+      width: 36px;
+      height: 36px;
+      background: var(--bg-secondary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .card-body {
+      padding: 24px;
+    }
+
+    /* 任务类型选择 */
+    .task-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .task-card {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+      position: relative;
+    }
+
+    .task-card:hover {
+      border-color: var(--text-secondary);
+      transform: translateY(-2px);
+    }
+
+    .task-card.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 217, 255, 0.05);
+    }
+
+    .task-card.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 24px;
+      height: 24px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-primary);
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .task-icon {
+      width: 64px;
+      height: 64px;
+      background: var(--bg-tertiary);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 28px;
+      transition: all 0.3s;
+    }
+
+    .task-card.selected .task-icon {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    }
+
+    .task-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .task-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 模型选择 */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .model-card {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .model-card:hover {
+      border-color: var(--accent-orange);
+    }
+
+    .model-card.selected {
+      border-color: var(--accent-orange);
+      background: rgba(255, 107, 53, 0.05);
+      box-shadow: 0 0 20px rgba(255, 107, 53, 0.2);
+    }
+
+    .model-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .model-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--bg-tertiary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .model-card.selected .model-icon {
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow));
+    }
+
+    .model-info h4 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .model-info span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .model-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .model-tag {
+      padding: 4px 10px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    /* 数据集信息 */
+    .dataset-info {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .info-item {
+      background: var(--bg-secondary);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .info-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .info-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* 训练按钮 */
+    .train-button {
+      width: 100%;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-purple));
+      border: none;
+      border-radius: 12px;
+      color: var(--bg-primary);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .train-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(255, 107, 53, 0.4);
+    }
+
+    .train-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .train-button.training {
+      background: linear-gradient(135deg, var(--accent-green), #00cc6a);
+    }
+
+    /* 进度条 */
+    .progress-area {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .progress-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .progress-percent {
+      font-size: 14px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-tertiary);
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: all 0.3s;
+    }
+
+    .step-dot.active {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: var(--bg-primary);
+      box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+    }
+
+    .step-dot.completed {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: var(--bg-primary);
+    }
+
+    .step-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .step-label.active {
+      color: var(--accent-cyan);
+    }
+
+    /* 右侧Agent区域 */
+    .agent-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      height: calc(100vh - 120px);
+      position: sticky;
+      top: 90px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .agent-header {
+      padding: 20px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .agent-avatar {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-purple));
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .agent-title h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .agent-title p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .agent-body {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .placeholder-icon {
+      width: 120px;
+      height: 120px;
+      background: var(--bg-secondary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 24px;
+      border: 2px dashed var(--border-color);
+    }
+
+    .placeholder-text {
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 280px;
+    }
+
+    /* 响应式 */
+    @media (max-width: 1200px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+      .agent-section {
+        height: auto;
+        position: relative;
+        top: 0;
+      }
+      .dataset-info {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Toast通知 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-green);
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 2000;
+      transform: translateX(150%);
+      transition: transform 0.3s ease;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    }
+
+    .toast.show {
+      transform: translateX(0);
+    }
+
+    .toast-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-primary);
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .toast-content h4 {
+      font-family: 'Space Grotesk', sans-serif;
+      margin-bottom: 4px;
+    }
+
+    .toast-content p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部导航 -->
+    <nav class="top-nav">
+      <div class="nav-logo">
+        <div class="logo-icon">🎯</div>
+        <span>FL Training Platform</span>
+      </div>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link">数据标注</a>
+        <a href="training.html" class="nav-link active">模型训练</a>
+      </div>
+      <div style="width: 200px;"></div>
+    </nav>
+
+    <!-- 主内容 -->
+    <div class="main-container">
+      <!-- 左侧训练配置 -->
+      <div class="training-section">
+        <!-- 任务类型选择 -->
+        <div class="section-card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="color: var(--accent-cyan);">📋</div>
+              选择任务类型
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="task-grid">
+              <div 
+                class="task-card" 
+                :class="{ selected: selectedTask === 'detection' }"
+                @click="selectedTask = 'detection'"
+              >
+                <div class="task-icon">🔍</div>
+                <div class="task-name">目标检测</div>
+                <div class="task-desc">检测图像中的目标位置并分类，支持 bounding box 标注训练</div>
+              </div>
+              <div 
+                class="task-card" 
+                :class="{ selected: selectedTask === 'segmentation' }"
+                @click="selectedTask = 'segmentation'"
+              >
+                <div class="task-icon">✂️</div>
+                <div class="task-name">图像分割</div>
+                <div class="task-desc">像素级分割，精确识别目标轮廓，支持语义分割和实例分割</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 模型选择 -->
+        <div class="section-card" v-if="selectedTask">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="color: var(--accent-orange);">🧠</div>
+              选择训练模型
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="model-grid">
+              <div 
+                v-for="model in availableModels" 
+                :key="model.id"
+                class="model-card"
+                :class="{ selected: selectedModel === model.id }"
+                @click="selectedModel = model.id"
+              >
+                <div class="model-header">
+                  <div class="model-icon">{{ model.icon }}</div>
+                  <div class="model-info">
+                    <h4>{{ model.name }}</h4>
+                    <span>{{ model.params }} 参数</span>
+                  </div>
+                </div>
+                <div class="model-tags">
+                  <span class="model-tag" v-for="tag in model.tags" :key="tag">{{ tag }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 数据集信息 -->
+        <div class="section-card">
+          <div class="card-header">
+            <div class="card-title">
+              <div class="icon" style="color: var(--accent-green);">📊</div>
+              数据集状态
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="dataset-info">
+              <div class="info-item">
+                <div class="info-value">{{ datasetInfo.images }}</div>
+                <div class="info-label">标注图片</div>
+              </div>
+              <div class="info-item">
+                <div class="info-value">{{ datasetInfo.annotations }}</div>
+                <div class="info-label">标注数量</div>
+              </div>
+              <div class="info-item">
+                <div class="info-value">{{ datasetInfo.classes }}</div>
+                <div class="info-label">类别数量</div>
+              </div>
+              <div class="info-item">
+                <div class="info-value">{{ datasetInfo.size }}</div>
+                <div class="info-label">数据大小</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 一键训练 -->
+        <button 
+          class="train-button" 
+          :class="{ training: isTraining }"
+          :disabled="!canStartTraining || isTraining"
+          @click="startTraining"
+        >
+          <span v-if="!isTraining">▶</span>
+          <span v-else>⏳</span>
+          {{ isTraining ? '训练中... ' + progress + '%' : '开始训练' }}
+        </button>
+
+        <!-- 训练进度 -->
+        <div class="progress-area" v-if="isTraining || trainingComplete">
+          <div class="progress-header">
+            <span class="progress-title">{{ trainingComplete ? '训练完成' : '训练进度' }}</span>
+            <span class="progress-percent">{{ progress }}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" :style="{ width: progress + '%' }"></div>
+          </div>
+          <div class="progress-steps">
+            <div class="step">
+              <div class="step-dot" :class="{ completed: progress >= 10, active: progress < 10 }">1</div>
+              <span class="step-label" :class="{ active: progress < 10 }">数据加载</span>
+            </div>
+            <div class="step">
+              <div class="step-dot" :class="{ completed: progress >= 30, active: progress >= 10 && progress < 30 }">2</div>
+              <span class="step-label" :class="{ active: progress >= 10 && progress < 30 }">预处理</span>
+            </div>
+            <div class="step">
+              <div class="step-dot" :class="{ completed: progress >= 60, active: progress >= 30 && progress < 60 }">3</div>
+              <span class="step-label" :class="{ active: progress >= 30 && progress < 60 }">模型训练</span>
+            </div>
+            <div class="step">
+              <div class="step-dot" :class="{ completed: progress >= 90, active: progress >= 60 && progress < 90 }">4</div>
+              <span class="step-label" :class="{ active: progress >= 60 && progress < 90 }">验证评估</span>
+            </div>
+            <div class="step">
+              <div class="step-dot" :class="{ completed: progress >= 100, active: progress >= 90 && progress < 100 }">5</div>
+              <span class="step-label" :class="{ active: progress >= 90 && progress < 100 }">导出模型</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧Agent区域 -->
+      <aside class="agent-section">
+        <div class="agent-header">
+          <div class="agent-avatar">🤖</div>
+          <div class="agent-title">
+            <h3>AI Assistant</h3>
+            <p>智能训练助手 • 预留区域</p>
+          </div>
+        </div>
+        <div class="agent-body">
+          <div class="placeholder-icon">🚧</div>
+          <div class="placeholder-text">
+            <p style="font-size: 18px; color: var(--text-primary); margin-bottom: 12px;">Agent 功能开发中</p>
+            <p>此区域预留用于集成智能训练助手</p>
+            <p style="margin-top: 8px;">未来功能：训练建议、参数优化、故障诊断</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Toast通知 -->
+    <div class="toast" :class="{ show: showToast }">
+      <div class="toast-icon">✓</div>
+      <div class="toast-content">
+        <h4>{{ toastTitle }}</h4>
+        <p>{{ toastMessage }}</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+      setup() {
+        const selectedTask = ref('');
+        const selectedModel = ref('');
+        const isTraining = ref(false);
+        const progress = ref(0);
+        const trainingComplete = ref(false);
+        const showToast = ref(false);
+        const toastTitle = ref('');
+        const toastMessage = ref('');
+
+        const datasetInfo = ref({
+          images: '1,248',
+          annotations: '3,562',
+          classes: '8',
+          size: '2.4 GB'
+        });
+
+        const detectionModels = [
+          { id: 'yolov8', name: 'YOLOv8', icon: '⚡', params: '11M', tags: ['快速', '实时'] },
+          { id: 'yolov5', name: 'YOLOv5', icon: '⚡', params: '7M', tags: ['轻量', '高效'] },
+          { id: 'faster-rcnn', name: 'Faster R-CNN', icon: '🎯', params: '41M', tags: ['精准', '两阶段'] },
+          { id: 'detr', name: 'DETR', icon: '🎨', params: '41M', tags: ['Transformer', '端到端'] }
+        ];
+
+        const segmentationModels = [
+          { id: 'sam', name: 'SAM', icon: '✂️', params: '641M', tags: ['通用分割', '零样本'] },
+          { id: 'mask-rcnn', name: 'Mask R-CNN', icon: '🎭', params: '44M', tags: ['实例分割', '经典'] },
+          { id: 'unet', name: 'U-Net', icon: '🔬', params: '31M', tags: ['医学图像', '精确'] },
+          { id: 'deeplab', name: 'DeepLabV3+', icon: '🌊', params: '62M', tags: ['语义分割', 'ASPP'] }
+        ];
+
+        const availableModels = computed(() => {
+          return selectedTask.value === 'detection' ? detectionModels : 
+                 selectedTask.value === 'segmentation' ? segmentationModels : [];
+        });
+
+        const canStartTraining = computed(() => {
+          return selectedTask.value && selectedModel.value;
+        });
+
+        const showNotification = (title, message) => {
+          toastTitle.value = title;
+          toastMessage.value = message;
+          showToast.value = true;
+          setTimeout(() => showToast.value = false, 3000);
+        };
+
+        const startTraining = () => {
+          if (!canStartTraining.value) return;
+          
+          isTraining.value = true;
+          progress.value = 0;
+          trainingComplete.value = false;
+          
+          showNotification('训练开始', `使用 ${selectedModel.value} 模型开始训练`);
+
+          // 模拟训练进度
+          const interval = setInterval(() => {
+            progress.value += Math.random() * 3;
+            
+            if (progress.value >= 100) {
+              progress.value = 100;
+              clearInterval(interval);
+              isTraining.value = false;
+              trainingComplete.value = true;
+              showNotification('训练完成', '模型已成功训练并保存');
+            }
+          }, 200);
+        };
+
+        return {
+          selectedTask,
+          selectedModel,
+          isTraining,
+          progress,
+          trainingComplete,
+          showToast,
+          toastTitle,
+          toastMessage,
+          datasetInfo,
+          availableModels,
+          canStartTraining,
+          startTraining
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

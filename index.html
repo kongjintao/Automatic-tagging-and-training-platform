@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自主训练标注平台 | Annotation Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus"></script>
+  <script src="https://unpkg.com/fabric@5.3.0/dist/fabric.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <style>
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #14141a;
+      --bg-tertiary: #1e1e28;
+      --bg-hover: #252532;
+      --accent-orange: #ff6b35;
+      --accent-cyan: #00d9ff;
+      --accent-green: #00ff88;
+      --accent-red: #ff3366;
+      --text-primary: #e8e8ec;
+      --text-secondary: #9090a0;
+      --text-muted: #606070;
+      --border-color: #2a2a3a;
+      --grid-color: #1a1a24;
+      --shadow-glow: 0 0 20px rgba(255, 107, 53, 0.3);
+      --shadow-cyan: 0 0 20px rgba(0, 217, 255, 0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      height: 100vh;
+      background: 
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(var(--grid-color) 1px, transparent 1px);
+      background-size: 40px 40px;
+      background-position: center;
+    }
+
+    /* Header */
+    .app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-cyan));
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo-icon::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      background: var(--bg-secondary);
+      border-radius: 2px;
+    }
+
+    .logo-icon::after {
+      content: 'A';
+      position: relative;
+      font-weight: 700;
+      font-size: 14px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    .save-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Sidebar Left - File List */
+    .sidebar-left {
+      margin-top: 48px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .file-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .file-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .file-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .file-list::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 2px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .file-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .file-item.active {
+      background: var(--bg-tertiary);
+      border-left: 2px solid var(--accent-orange);
+    }
+
+    .file-item.annotated {
+      border-left: 2px solid var(--accent-green);
+    }
+
+    .file-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .file-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-meta {
+      color: var(--text-muted);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .file-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .file-status.pending {
+      background: var(--accent-orange);
+    }
+
+    .file-status.completed {
+      background: var(--accent-green);
+    }
+
+    /* Main Canvas Area */
+    .canvas-area {
+      margin-top: 48px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-primary);
+    }
+
+    .canvas-toolbar {
+      height: 44px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      gap: 4px;
+      padding-right: 12px;
+      margin-right: 12px;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .toolbar-group:last-child {
+      border-right: none;
+      margin-left: auto;
+      padding-right: 0;
+    }
+
+    .tool-btn {
+      width: 32px;
+      height: 32px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 14px;
+      position: relative;
+    }
+
+    .tool-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .tool-btn.active {
+      background: var(--bg-tertiary);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .tool-btn::after {
+      content: attr(data-key);
+      position: absolute;
+      bottom: -2px;
+      right: 2px;
+      font-size: 8px;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .tool-btn:hover::after {
+      opacity: 1;
+    }
+
+    .zoom-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .zoom-slider {
+      width: 100px;
+      height: 4px;
+      -webkit-appearance: none;
+      background: var(--bg-tertiary);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    .zoom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #annotation-canvas {
+      background: var(--bg-secondary);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      border: 1px solid var(--border-color);
+    }
+
+    .canvas-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overlay-item span {
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    /* Sidebar Right - Tools Panel */
+    .sidebar-right {
+      margin-top: 48px;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .annotation-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .annotation-item {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .annotation-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent-orange);
+    }
+
+    .annotation-item:hover {
+      border-color: var(--accent-cyan);
+      transform: translateX(2px);
+    }
+
+    .annotation-item.active {
+      border-color: var(--accent-cyan);
+      box-shadow: var(--shadow-cyan);
+    }
+
+    .annotation-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .annotation-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-orange);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .annotation-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .action-btn {
+      width: 20px;
+      height: 20px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      transition: all 0.2s;
+      font-size: 12px;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-hover);
+      color: var(--accent-red);
+    }
+
+    .annotation-coords {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .properties-panel {
+      border-top: 1px solid var(--border-color);
+      padding: 16px;
+      background: var(--bg-tertiary);
+    }
+
+    .property-group {
+      margin-bottom: 16px;
+    }
+
+    .property-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .label-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .label-chip {
+      padding: 8px 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .label-chip:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    .label-chip.active {
+      background: var(--accent-orange);
+      border-color: var(--accent-orange);
+      color: var(--bg-primary);
+      font-weight: 600;
+    }
+
+    /* 工具选择器 */
+    .tool-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .tool-option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .tool-option:hover {
+      border-color: var(--text-secondary);
+    }
+
+    .tool-option.active {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 217, 255, 0.1);
+    }
+
+    .tool-option.active::after {
+      content: '✓';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-primary);
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .tool-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .tool-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .tool-key {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--bg-tertiary);
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, var(--accent-orange), #ff8c5a);
+      border: none;
+      border-radius: 4px;
+      color: var(--bg-primary);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 12px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px;
+      background: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Progress Stats */
+    .stats-bar {
+      padding: 16px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-tertiary);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-orange), var(--accent-cyan));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 40px;
+    }
+
+    .empty-icon {
+      width: 80px;
+      height: 80px;
+      background: var(--bg-tertiary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin-bottom: 20px;
+      border: 2px solid var(--border-color);
+    }
+
+    /* Animations */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .annotation-item {
+      animation: slideIn 0.3s ease;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent-green);
+      padding: 16px 20px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 2000;
+      transform: translateX(150%);
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .toast.show {
+      transform: translateX(0);
+    }
+
+    .toast-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-primary);
+      font-size: 16px;
+    }
+
+    .toast-content {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toast-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    .toast-message {
+      color: var(--text-secondary);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app-container">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="logo">
+          <div class="logo-icon"></div>
+          <span>ANNOTATION STUDIO</span>
+        </div>
+        <div style="display: flex; gap: 8px; background: var(--bg-tertiary); padding: 6px; border-radius: 8px;">
+          <a href="index.html" style="padding: 10px 24px; border-radius: 6px; text-decoration: none; color: var(--accent-cyan); background: var(--bg-secondary); font-weight: 600; font-family: 'Space Grotesk', sans-serif; font-size: 13px;">数据标注</a>
+          <a href="training.html" style="padding: 10px 24px; border-radius: 6px; text-decoration: none; color: var(--text-secondary); font-weight: 600; font-family: 'Space Grotesk', sans-serif; font-size: 13px; transition: all 0.3s;">模型训练</a>
+        </div>
+        <div class="header-actions">
+          <div class="save-status">
+            <span v-if="lastSaved">上次保存: {{ lastSaved }}</span>
+            <span v-else>未保存</span>
+          </div>
+          <div class="status-indicator">
+            <div class="status-dot"></div>
+            <span>在线同步中</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Left Sidebar - File List -->
+      <aside class="sidebar-left">
+        <div class="panel-header">
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            数据文件
+          </span>
+          <span style="color: var(--accent-cyan);">{{ files.length }}</span>
+        </div>
+        <div class="file-list">
+          <div 
+            v-for="(file, index) in files" 
+            :key="file.id"
+            class="file-item"
+            :class="{ active: currentFile?.id === file.id, annotated: file.annotated }"
+            @click="selectFile(file)"
+          >
+            <div class="file-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </div>
+            <div class="file-info">
+              <div class="file-name">{{ file.name }}</div>
+              <div class="file-meta">{{ file.size }} • {{ file.dimensions }}</div>
+            </div>
+            <div class="file-status" :class="file.annotated ? 'completed' : 'pending'"></div>
+          </div>
+        </div>
+        
+        <div class="stats-bar">
+          <div class="progress-header">
+            <span>标注进度</span>
+            <span>{{ annotatedCount }}/{{ files.length }}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-value">{{ annotations.length }}</div>
+              <div class="stat-label">当前标注</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ Math.round(progressPercent) }}%</div>
+              <div class="stat-label">完成率</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Canvas Area -->
+      <main class="canvas-area">
+        <div class="canvas-toolbar">
+          <div class="toolbar-group" style="background: var(--bg-tertiary); padding: 4px; border-radius: 8px;">
+            <button 
+              class="tool-btn" 
+              :class="{ active: currentTool === 'select' }"
+              @click="setTool('select')"
+              data-key="V"
+              title="选择工具 (V)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path>
+              </svg>
+            </button>
+            <div style="width: 1px; height: 24px; background: var(--border-color); margin: 0 4px;"></div>
+            <button 
+              class="tool-btn" 
+              :class="{ active: currentTool === 'rectangle' }"
+              @click="setTool('rectangle')"
+              data-key="R"
+              title="矩形标注 (R)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              </svg>
+            </button>
+            <button 
+              class="tool-btn" 
+              :class="{ active: currentTool === 'polygon' }"
+              @click="setTool('polygon')"
+              data-key="P"
+              title="多边形标注 (P)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              </svg>
+            </button>
+          </div>
+          
+          <div class="toolbar-group">
+            <button class="tool-btn" @click="undo" data-key="Ctrl+Z" title="撤销">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7v6h6"></path>
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+              </svg>
+            </button>
+            <button class="tool-btn" @click="redo" data-key="Ctrl+Y" title="重做">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 7v6h-6"></path>
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path>
+              </svg>
+            </button>
+            <button class="tool-btn" @click="clearAll" title="清空">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-group">
+            <div class="zoom-control">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <line x1="11" y1="8" x2="11" y2="14"></line>
+                <line x1="8" y1="11" x2="14" y2="11"></line>
+              </svg>
+              <input 
+                type="range" 
+                class="zoom-slider" 
+                min="50" 
+                max="200" 
+                v-model="zoomLevel"
+                @input="updateZoom"
+              >
+              <span>{{ zoomLevel }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-container" ref="canvasContainer">
+          <canvas id="annotation-canvas"></canvas>
+          <div class="canvas-overlay">
+            <div class="overlay-item">
+              <span>{{ currentFile?.name || '未选择文件' }}</span>
+            </div>
+            <div class="overlay-item">
+              鼠标: <span>{{ mouseX }}, {{ mouseY }}</span>
+            </div>
+            <div class="overlay-item">
+              工具: <span>{{ currentToolName }}</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Sidebar - Properties -->
+      <aside class="sidebar-right">
+        <div class="panel-header">
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 12 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            标注列表
+          </span>
+          <span style="color: var(--accent-orange);">{{ annotations.length }}</span>
+        </div>
+        
+        <div class="annotation-list">
+          <div v-if="annotations.length === 0" class="empty-state">
+            <div class="empty-icon">+</div>
+            <p>暂无标注</p>
+            <p style="font-size: 11px; margin-top: 8px;">选择工具开始标注</p>
+          </div>
+          
+          <div 
+            v-for="(anno, index) in annotations" 
+            :key="anno.id"
+            class="annotation-item"
+            :class="{ active: selectedAnnotation?.id === anno.id }"
+            @click="selectAnnotation(anno)"
+          >
+            <div class="annotation-header">
+              <span class="annotation-label">{{ anno.label }}</span>
+              <div class="annotation-actions">
+                <button class="action-btn" @click.stop="editAnnotation(anno)">✎</button>
+                <button class="action-btn" @click.stop="deleteAnnotation(anno.id)">×</button>
+              </div>
+            </div>
+            <div class="annotation-coords">
+              {{ anno.type === 'rectangle' ? '矩形' : '多边形' }} • {{ formatCoords(anno) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="properties-panel">
+          <!-- 标注工具选择 -->
+          <div class="property-group">
+            <div class="property-label">标注工具</div>
+            <div class="tool-selector">
+              <div 
+                class="tool-option" 
+                :class="{ active: currentTool === 'rectangle' }"
+                @click="setTool('rectangle')"
+              >
+                <div class="tool-icon">▭</div>
+                <div class="tool-name">矩形框</div>
+                <div class="tool-key">R</div>
+              </div>
+              <div 
+                class="tool-option" 
+                :class="{ active: currentTool === 'polygon' }"
+                @click="setTool('polygon')"
+              >
+                <div class="tool-icon">⬡</div>
+                <div class="tool-name">多边形</div>
+                <div class="tool-key">P</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="property-group">
+            <div class="property-label">标签类别</div>
+            <div class="label-selector">
+              <div 
+                v-for="label in labels" 
+                :key="label"
+                class="label-chip"
+                :class="{ active: currentLabel === label }"
+                @click="currentLabel = label"
+              >
+                {{ label }}
+              </div>
+            </div>
+          </div>
+          
+          <button class="btn-primary" @click="saveAnnotations">
+            保存标注
+          </button>
+          <button class="btn-secondary" @click="exportAnnotations">
+            导出数据
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" :class="{ show: showToast }">
+      <div class="toast-icon">✓</div>
+      <div class="toast-content">
+        <span class="toast-title">{{ toastTitle }}</span>
+        <span class="toast-message">{{ toastMessage }}</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    createApp({
+      setup() {
+        const files = ref([
+          { id: 1, name: 'image_001.jpg', size: '2.4 MB', dimensions: '1920x1080', annotated: true },
+          { id: 2, name: 'image_002.jpg', size: '1.8 MB', dimensions: '1280x720', annotated: false },
+          { id: 3, name: 'image_003.jpg', size: '3.2 MB', dimensions: '2560x1440', annotated: false },
+          { id: 4, name: 'image_004.jpg', size: '1.5 MB', dimensions: '1024x768', annotated: true },
+          { id: 5, name: 'image_005.jpg', size: '2.1 MB', dimensions: '1920x1080', annotated: false },
+          { id: 6, name: 'image_006.jpg', size: '1.9 MB', dimensions: '1280x720', annotated: false },
+          { id: 7, name: 'image_007.jpg', size: '2.7 MB', dimensions: '1920x1080', annotated: false },
+          { id: 8, name: 'image_008.jpg', size: '1.3 MB', dimensions: '800x600', annotated: true },
+        ]);
+        
+        const currentFile = ref(files.value[0]);
+        const currentTool = ref('select');
+        const zoomLevel = ref(100);
+        const annotations = ref([
+          { id: 1, label: '目标A', type: 'rectangle', x: 100, y: 100, width: 200, height: 150 },
+          { id: 2, label: '目标B', type: 'rectangle', x: 400, y: 200, width: 120, height: 180 },
+        ]);
+        const selectedAnnotation = ref(null);
+        const currentLabel = ref('目标A');
+        const labels = ['目标A', '目标B', '目标C', '背景', '其他'];
+        const lastSaved = ref('');
+        const showToast = ref(false);
+        const toastTitle = ref('');
+        const toastMessage = ref('');
+        const mouseX = ref(0);
+        const mouseY = ref(0);
+        
+        let canvas = null;
+        let isDrawing = false;
+        let startPoint = null;
+        let tempShape = null;
+        let polygonPoints = [];
+        let isDrawingPolygon = false;
+
+        const progressPercent = computed(() => {
+          const annotated = files.value.filter(f => f.annotated).length;
+          return (annotated / files.value.length) * 100;
+        });
+
+        const annotatedCount = computed(() => {
+          return files.value.filter(f => f.annotated).length;
+        });
+
+        const currentToolName = computed(() => {
+          const names = {
+            select: '选择',
+            rectangle: '矩形标注',
+            polygon: '多边形标注'
+          };
+          return names[currentTool.value] || '选择';
+        });
+
+        const setTool = (tool) => {
+          currentTool.value = tool;
+          if (canvas) {
+            canvas.isDrawingMode = false;
+            canvas.selection = tool === 'select';
+            canvas.forEachObject(obj => {
+              obj.selectable = tool === 'select';
+            });
+          }
+        };
+
+        const selectFile = (file) => {
+          currentFile.value = file;
+          annotations.value = file.annotated ? [
+            { id: Date.now(), label: '目标A', type: 'rectangle', x: 150, y: 150, width: 180, height: 120 },
+          ] : [];
+          showNotification('文件已加载', file.name);
+          drawAnnotations();
+        };
+
+        const formatCoords = (anno) => {
+          if (anno.type === 'rectangle') {
+            return `(${anno.x}, ${anno.y}) ${anno.width}x${anno.height}`;
+          } else if (anno.type === 'polygon') {
+            return `${anno.points.length} 顶点`;
+          }
+          return `(${anno.x}, ${anno.y})`;
+        };
+
+        const selectAnnotation = (anno) => {
+          selectedAnnotation.value = anno;
+          if (canvas) {
+            canvas.forEachObject(obj => {
+              if (obj.annotationId === anno.id) {
+                canvas.setActiveObject(obj);
+                canvas.renderAll();
+              }
+            });
+          }
+        };
+
+        const editAnnotation = (anno) => {
+          const newLabel = prompt('修改标签:', anno.label);
+          if (newLabel) {
+            anno.label = newLabel;
+            showNotification('标签已更新', newLabel);
+          }
+        };
+
+        const deleteAnnotation = (id) => {
+          annotations.value = annotations.value.filter(a => a.id !== id);
+          if (canvas) {
+            const obj = canvas.getObjects().find(o => o.annotationId === id);
+            if (obj) {
+              canvas.remove(obj);
+              canvas.renderAll();
+            }
+          }
+          showNotification('标注已删除', '');
+        };
+
+        const saveAnnotations = () => {
+          const data = {
+            file: currentFile.value,
+            annotations: annotations.value,
+            timestamp: new Date().toISOString()
+          };
+          localStorage.setItem('annotation_data', JSON.stringify(data));
+          lastSaved.value = new Date().toLocaleTimeString();
+          currentFile.value.annotated = annotations.value.length > 0;
+          showNotification('保存成功', `已保存 ${annotations.value.length} 个标注`);
+        };
+
+        const exportAnnotations = () => {
+          const data = {
+            project: '联邦学习标注项目',
+            exportTime: new Date().toISOString(),
+            totalFiles: files.value.length,
+            annotatedFiles: annotatedCount.value,
+            annotations: annotations.value
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `annotations_${Date.now()}.json`;
+          a.click();
+          showNotification('导出成功', '标注数据已下载');
+        };
+
+        const undo = () => {
+          if (annotations.value.length > 0) {
+            annotations.value.pop();
+            drawAnnotations();
+            showNotification('撤销', '已撤销上一步操作');
+          }
+        };
+
+        const redo = () => {
+          showNotification('重做', '功能开发中...');
+        };
+
+        const clearAll = () => {
+          if (confirm('确定要清空所有标注吗？')) {
+            annotations.value = [];
+            if (canvas) {
+              canvas.clear();
+              canvas.backgroundColor = '#14141a';
+              canvas.renderAll();
+            }
+            showNotification('已清空', '所有标注已删除');
+          }
+        };
+
+        const updateZoom = () => {
+          if (canvas) {
+            const scale = zoomLevel.value / 100;
+            canvas.setZoom(scale);
+            canvas.renderAll();
+          }
+        };
+
+        const showNotification = (title, message) => {
+          toastTitle.value = title;
+          toastMessage.value = message;
+          showToast.value = true;
+          setTimeout(() => {
+            showToast.value = false;
+          }, 3000);
+        };
+
+        const initCanvas = () => {
+          const canvasEl = document.getElementById('annotation-canvas');
+          canvas = new fabric.Canvas('annotation-canvas', {
+            width: 800,
+            height: 600,
+            backgroundColor: '#14141a',
+            selection: true,
+            preserveObjectStacking: true
+          });
+
+          // 添加网格背景
+          const gridSize = 40;
+          for (let i = 0; i < canvas.width / gridSize; i++) {
+            canvas.add(new fabric.Line([i * gridSize, 0, i * gridSize, canvas.height], {
+              stroke: '#1e1e28',
+              selectable: false,
+              evented: false
+            }));
+          }
+          for (let i = 0; i < canvas.height / gridSize; i++) {
+            canvas.add(new fabric.Line([0, i * gridSize, canvas.width, i * gridSize], {
+              stroke: '#1e1e28',
+              selectable: false,
+              evented: false
+            }));
+          }
+
+          // 鼠标移动 - 实时更新预览
+          canvas.on('mouse:move', (e) => {
+            const pointer = canvas.getPointer(e.e);
+            mouseX.value = Math.round(pointer.x);
+            mouseY.value = Math.round(pointer.y);
+
+            // 矩形实时预览
+            if (isDrawing && currentTool.value === 'rectangle' && startPoint) {
+              if (tempShape) {
+                canvas.remove(tempShape);
+              }
+              
+              const width = Math.abs(pointer.x - startPoint.x);
+              const height = Math.abs(pointer.y - startPoint.y);
+              const left = Math.min(startPoint.x, pointer.x);
+              const top = Math.min(startPoint.y, pointer.y);
+              
+              tempShape = new fabric.Rect({
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                fill: 'rgba(255, 107, 53, 0.3)',
+                stroke: '#ff6b35',
+                strokeWidth: 2,
+                selectable: false,
+                evented: false,
+                strokeDashArray: [5, 5]
+              });
+              
+              canvas.add(tempShape);
+              canvas.renderAll();
+            }
+            
+            // 多边形实时预览 - 跟随鼠标画线
+            if (isDrawingPolygon && polygonPoints.length > 0) {
+              if (tempShape) {
+                canvas.remove(tempShape);
+              }
+              
+              const lastPoint = polygonPoints[polygonPoints.length - 1];
+              tempShape = new fabric.Line([lastPoint.x, lastPoint.y, pointer.x, pointer.y], {
+                stroke: '#00d9ff',
+                strokeWidth: 2,
+                selectable: false,
+                evented: false,
+                strokeDashArray: [5, 5]
+              });
+              
+              canvas.add(tempShape);
+              canvas.renderAll();
+            }
+          });
+
+          // 鼠标按下
+          canvas.on('mouse:down', (e) => {
+            const pointer = canvas.getPointer(e.e);
+            
+            if (currentTool.value === 'rectangle') {
+              isDrawing = true;
+              startPoint = pointer;
+            } else if (currentTool.value === 'polygon') {
+              if (!isDrawingPolygon) {
+                isDrawingPolygon = true;
+                polygonPoints = [{ x: pointer.x, y: pointer.y }];
+                
+                const point = new fabric.Circle({
+                  left: pointer.x - 4,
+                  top: pointer.y - 4,
+                  radius: 4,
+                  fill: '#00d9ff',
+                  selectable: false,
+                  evented: false
+                });
+                canvas.add(point);
+                
+                showNotification('多边形绘制', '点击添加顶点，双击或点击第一个点完成');
+              } else {
+                const firstPoint = polygonPoints[0];
+                const dist = Math.sqrt(
+                  Math.pow(pointer.x - firstPoint.x, 2) + 
+                  Math.pow(pointer.y - firstPoint.y, 2)
+                );
+                
+                if (dist < 10 && polygonPoints.length >= 3) {
+                  finishPolygon();
+                } else {
+                  polygonPoints.push({ x: pointer.x, y: pointer.y });
+                  
+                  const prevPoint = polygonPoints[polygonPoints.length - 2];
+                  const line = new fabric.Line([prevPoint.x, prevPoint.y, pointer.x, pointer.y], {
+                    stroke: '#00d9ff',
+                    strokeWidth: 2,
+                    selectable: false,
+                    evented: false
+                  });
+                  canvas.add(line);
+                  
+                  const point = new fabric.Circle({
+                    left: pointer.x - 4,
+                    top: pointer.y - 4,
+                    radius: 4,
+                    fill: '#00d9ff',
+                    selectable: false,
+                    evented: false
+                  });
+                  canvas.add(point);
+                  
+                  canvas.renderAll();
+                }
+              }
+            }
+          });
+
+          // 鼠标释放
+          canvas.on('mouse:up', (e) => {
+            if (isDrawing && currentTool.value === 'rectangle' && startPoint) {
+              const pointer = canvas.getPointer(e.e);
+              const width = Math.abs(pointer.x - startPoint.x);
+              const height = Math.abs(pointer.y - startPoint.y);
+              const left = Math.min(startPoint.x, pointer.x);
+              const top = Math.min(startPoint.y, pointer.y);
+              
+              if (width > 10 && height > 10) {
+                if (tempShape) {
+                  canvas.remove(tempShape);
+                  tempShape = null;
+                }
+                
+                const newAnnotation = {
+                  id: Date.now(),
+                  label: currentLabel.value,
+                  type: 'rectangle',
+                  x: Math.round(left),
+                  y: Math.round(top),
+                  width: Math.round(width),
+                  height: Math.round(height)
+                };
+                annotations.value.push(newAnnotation);
+                drawAnnotations();
+                showNotification('标注添加', `${currentLabel.value} - 矩形`);
+              }
+              
+              isDrawing = false;
+              startPoint = null;
+            }
+          });
+
+          // 双击结束多边形
+          canvas.on('mouse:dblclick', (e) => {
+            if (isDrawingPolygon && polygonPoints.length >= 3) {
+              finishPolygon();
+            }
+          });
+
+          // 完成多边形绘制
+          const finishPolygon = () => {
+            if (polygonPoints.length < 3) return;
+            
+            canvas.getObjects().forEach(obj => {
+              if (!obj.annotationId && (obj.type === 'line' || obj.type === 'circle')) {
+                canvas.remove(obj);
+              }
+            });
+            
+            if (tempShape) {
+              canvas.remove(tempShape);
+              tempShape = null;
+            }
+            
+            const xs = polygonPoints.map(p => p.x);
+            const ys = polygonPoints.map(p => p.y);
+            const minX = Math.min(...xs);
+            const minY = Math.min(...ys);
+            
+            const newAnnotation = {
+              id: Date.now(),
+              label: currentLabel.value,
+              type: 'polygon',
+              x: Math.round(minX),
+              y: Math.round(minY),
+              points: polygonPoints.map(p => ({ x: p.x - minX, y: p.y - minY })),
+              width: Math.max(...xs) - minX,
+              height: Math.max(...ys) - minY
+            };
+            
+            annotations.value.push(newAnnotation);
+            drawAnnotations();
+            showNotification('标注添加', `${currentLabel.value} - 多边形 (${polygonPoints.length}顶点)`);
+            
+            isDrawingPolygon = false;
+            polygonPoints = [];
+          };
+
+          canvas.on('object:modified', (e) => {
+            const obj = e.target;
+            const anno = annotations.value.find(a => a.id === obj.annotationId);
+            if (anno) {
+              anno.x = Math.round(obj.left);
+              anno.y = Math.round(obj.top);
+              if (anno.type === 'rectangle') {
+                anno.width = Math.round(obj.width * obj.scaleX);
+                anno.height = Math.round(obj.height * obj.scaleY);
+              }
+            }
+          });
+
+          drawAnnotations();
+        };
+
+        const drawAnnotations = () => {
+          if (!canvas) return;
+          
+          canvas.getObjects().forEach(obj => {
+            if (obj.annotationId) {
+              canvas.remove(obj);
+            }
+          });
+
+          annotations.value.forEach(anno => {
+            if (anno.type === 'rectangle') {
+              const rect = new fabric.Rect({
+                left: anno.x,
+                top: anno.y,
+                width: anno.width,
+                height: anno.height,
+                fill: 'rgba(255, 107, 53, 0.2)',
+                stroke: '#ff6b35',
+                strokeWidth: 2,
+                selectable: currentTool.value === 'select',
+                evented: currentTool.value === 'select',
+                annotationId: anno.id
+              });
+              
+              const label = new fabric.Text(anno.label, {
+                left: anno.x,
+                top: anno.y - 20,
+                fontSize: 12,
+                fontFamily: 'JetBrains Mono',
+                fill: '#ffffff',
+                backgroundColor: '#ff6b35',
+                padding: 4,
+                selectable: false,
+                evented: false
+              });
+              
+              canvas.add(rect);
+              canvas.add(label);
+            } else if (anno.type === 'polygon') {
+              const pathData = anno.points.map((p, i) => {
+                const cmd = i === 0 ? 'M' : 'L';
+                return `${cmd} ${p.x} ${p.y}`;
+              }).join(' ') + ' Z';
+              
+              const polygon = new fabric.Path(pathData, {
+                left: anno.x,
+                top: anno.y,
+                fill: 'rgba(0, 217, 255, 0.2)',
+                stroke: '#00d9ff',
+                strokeWidth: 2,
+                selectable: currentTool.value === 'select',
+                evented: currentTool.value === 'select',
+                annotationId: anno.id
+              });
+              
+              const label = new fabric.Text(anno.label, {
+                left: anno.x,
+                top: anno.y - 20,
+                fontSize: 12,
+                fontFamily: 'JetBrains Mono',
+                fill: '#ffffff',
+                backgroundColor: '#00d9ff',
+                padding: 4,
+                selectable: false,
+                evented: false
+              });
+              
+              canvas.add(polygon);
+              canvas.add(label);
+            }
+          });
+          
+          canvas.renderAll();
+        };
+
+        watch(annotations, () => {
+          drawAnnotations();
+        }, { deep: true });
+
+        onMounted(() => {
+          initCanvas();
+          
+          setInterval(() => {
+            if (annotations.value.length > 0) {
+              saveAnnotations();
+            }
+          }, 30000);
+
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'v' || e.key === 'V') setTool('select');
+            if (e.key === 'r' || e.key === 'R') setTool('rectangle');
+            if (e.key === 'p' || e.key === 'P') setTool('polygon');
+            if (e.ctrlKey && e.key === 'z') undo();
+            if (e.ctrlKey && e.key === 's') {
+              e.preventDefault();
+              saveAnnotations();
+            }
+          });
+        });
+
+        return {
+          files,
+          currentFile,
+          currentTool,
+          zoomLevel,
+          annotations,
+          selectedAnnotation,
+          currentLabel,
+          labels,
+          lastSaved,
+          showToast,
+          toastTitle,
+          toastMessage,
+          mouseX,
+          mouseY,
+          progressPercent,
+          annotatedCount,
+          currentToolName,
+          setTool,
+          selectFile,
+          formatCoords,
+          selectAnnotation,
+          editAnnotation,
+          deleteAnnotation,
+          saveAnnotations,
+          exportAnnotations,
+          undo,
+          redo,
+          clearAll,
+          updateZoom
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

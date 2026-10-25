@@ -1,0 +1,5 @@
+{
+  "model_name": "yolov8n",
+  "task_type": "detection",
+  "profile": "fast-demo"
+}
